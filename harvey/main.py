@@ -98,8 +98,9 @@ async def decide_next_action(
         action, reason = "handle_replies", f"{open_conversations} open conversation(s) waiting"
     elif draft_campaigns > 0:
         action, reason = "send_campaign", f"{draft_campaigns} draft campaign(s) ready to deploy"
-    elif new_prospects > 0:
-        action, reason = "write_campaign", f"{new_prospects} new prospect(s) with no drafts ready"
+    elif summary.get("writable_new", new_prospects) > 0:
+        writable = summary.get("writable_new", new_prospects)
+        action, reason = "write_campaign", f"{writable} new prospect(s) with no drafts ready"
     elif new_prospects < 20:
         action, reason = "prospect", f"only {new_prospects} new prospect(s); pipeline needs leads"
     else:

@@ -1824,6 +1824,16 @@ class StateManager:
                 "SELECT COUNT(*) FROM conversations WHERE status = 'open'"
             ) as cursor:
                 open_conversations = (await cursor.fetchone())[0]
+            # New prospects the Writer will actually write for — same filter
+            # as the Writer (an email tagged verified/risky). Counting 'guess'
+            # addresses here made the loop pick write_campaign forever while
+            # the Writer skipped them, so prospecting never ran again.
+            async with db.execute(
+                """SELECT COUNT(*) FROM prospects
+                   WHERE status = 'new' AND email IS NOT NULL AND email != ''
+                     AND COALESCE(email_status, 'guess') IN ('verified', 'risky')"""
+            ) as cursor:
+                writable_new = (await cursor.fetchone())[0]
             async with db.execute(
                 "SELECT claude_calls, codex_calls FROM usage_log WHERE date = ?", (today,)
             ) as cursor:
@@ -1836,6 +1846,7 @@ class StateManager:
             "draft_campaigns": draft_campaigns,
             "active_campaigns": active_campaigns,
             "open_conversations": open_conversations,
+            "writable_new": writable_new,
             "usage_today": usage_today,  # Claude calls (kept for compatibility)
             "usage_today_by_provider": {"claude": usage_today, "codex": codex_today},
             # Companies discovered but not yet read. The heartbeat profiles
